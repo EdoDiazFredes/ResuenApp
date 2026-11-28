@@ -438,10 +438,10 @@ object S {
     val lyricsUnsynced = Str("Sin sincronizar", "Not synced", "Non synchronisées", "Não sincronizada")
     val tapSync = Str("Sincronizar a mano", "Sync manually", "Synchroniser à la main", "Sincronizar manualmente")
     val tapSyncHint = Str(
-        "Reproduce desde el inicio y pulsa «Marcar» (o Intro) justo cuando empiece a cantarse cada línea. Retroceso deshace la última. Con todas marcadas, se guarda sola al terminar la canción.",
-        "Play from the start and press “Mark” (or Enter) right when each line begins to be sung. Backspace undoes the last one. Once every line is marked, it saves itself when the song ends.",
-        "Lancez la lecture depuis le début et appuyez sur « Marquer » (ou Entrée) au moment où chaque ligne commence à être chantée. Retour arrière annule la dernière. Une fois toutes les lignes marquées, l'enregistrement se fait tout seul à la fin du morceau.",
-        "Toque desde o início e aperte “Marcar” (ou Enter) bem quando cada linha começar a ser cantada. Backspace desfaz a última. Com todas marcadas, é salva sozinha ao terminar a música.",
+        "Reproduce desde el inicio y pulsa «Marcar» (o Intro) justo cuando empiece a cantarse cada línea. Retroceso deshace la última. Al terminar la canción o cambiar de tema, el avance se guarda solo.",
+        "Play from the start and press “Mark” (or Enter) right when each line begins to be sung. Backspace undoes the last one. When the song ends or you switch tracks, your progress saves itself.",
+        "Lancez la lecture depuis le début et appuyez sur « Marquer » (ou Entrée) au moment où chaque ligne commence à être chantée. Retour arrière annule la dernière. À la fin du morceau ou au changement de titre, l'avancement s'enregistre tout seul.",
+        "Toque desde o início e aperte “Marcar” (ou Enter) bem quando cada linha começar a ser cantada. Backspace desfaz a última. Ao terminar a música ou trocar de faixa, o progresso é salvo sozinho.",
     )
     val tapSyncMark = Str("Marcar línea %1\$d de %2\$d", "Mark line %1\$d of %2\$d", "Marquer la ligne %1\$d sur %2\$d", "Marcar linha %1\$d de %2\$d")
     val tapSyncPlayToMark = Str("Reproduce para marcar", "Play to start marking", "Lancez la lecture pour marquer", "Dê play para marcar")

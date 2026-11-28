@@ -15,6 +15,7 @@ import cl.lossless.player.lyrics.LyricsSource
 import cl.lossless.player.lyrics.LyricsPrefs
 import cl.lossless.player.lyrics.LyricsRepository
 import cl.lossless.player.lyrics.LyricsResult
+import cl.lossless.player.lyrics.TapSync
 import cl.lossless.player.sync.NetworkMode
 import cl.lossless.player.sync.SyncOutcome
 import cl.lossless.player.sync.SyncQueue
@@ -345,14 +346,16 @@ class LyricsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Guarda sin que se pulse Guardar: la canción terminó (o se pasó a otra) con todas las
-     * líneas marcadas. Corre en el ámbito del ViewModel para no perderse al cerrarse el editor.
+     * Guarda el avance sin que se pulse Guardar: la canción terminó o se pasó a otra. Si faltan
+     * líneas por marcar se reparten hasta el final de la pista. Corre en el ámbito del ViewModel
+     * para no perderse al cerrarse el editor.
      */
-    fun autoSaveUserSync(lines: List<LyricLine>) {
+    fun autoSaveUserSync(lines: List<String>, marks: List<Long>) {
         val track = tapSyncTrack ?: return
+        val result = TapSync.result(lines, marks, track.durationMs) ?: return
         tapSyncTrack = null
         viewModelScope.launch {
-            val toFolder = persistUserSync(track, lines)
+            val toFolder = persistUserSync(track, result)
             val where = str(if (toFolder) R.string.lyrics_tap_sync_saved_folder else R.string.lyrics_tap_sync_saved_app)
             Toast.makeText(getApplication(), str(R.string.lyrics_tap_sync_auto_saved, track.title) + "\n" + where, Toast.LENGTH_LONG).show()
         }

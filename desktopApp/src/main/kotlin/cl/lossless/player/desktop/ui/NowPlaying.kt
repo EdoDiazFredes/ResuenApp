@@ -304,7 +304,7 @@ private fun LyricsCard(
                         savedNote = if (toFolder) savedFolder else savedApp
                         editing = false
                     },
-                    onAutoSave = { lines -> TapSyncAutoSave.save(track, lines) },
+                    onAutoSave = { lines, marks -> TapSyncAutoSave.save(track, lines, marks) },
                     onClose = { editing = false },
                 )
                 result == null -> CenteredNote(t(S.lyricsLoading))

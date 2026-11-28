@@ -117,8 +117,8 @@ fun rememberLyrics(track: Track?, retry: Int = 0): LoadedLyrics {
 }
 
 /**
- * Guardado automático de "Sincronizar a mano" (al terminar la canción o pasar a otra con todas
- * las líneas marcadas). Corre fuera del editor para no perderse cuando este se cierra, y deja un
+ * Guardado automático de "Sincronizar a mano" (al terminar la canción o pasar a otra, aunque
+ * falten líneas por marcar). Corre fuera del editor para no perderse cuando este se cierra, y deja un
  * aviso que muestra el panel de la letra.
  */
 object TapSyncAutoSave {
@@ -129,9 +129,11 @@ object TapSyncAutoSave {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    fun save(track: Track, lines: List<LyricLine>) {
+    /** Guarda las líneas con los tiempos marcados; las que faltan se reparten hasta el final. */
+    fun save(track: Track, lines: List<String>, marks: List<Long>) {
+        val result = TapSync.result(lines, marks, track.durationMs) ?: return
         scope.launch {
-            val toFolder = LyricsSync.saveUser(track, lines)
+            val toFolder = LyricsSync.saveUser(track, result)
             last = Saved(track.title, toFolder)
         }
     }
@@ -143,8 +145,8 @@ private const val REACTION_MS = 150L
 /**
  * "Sincronizar a mano": mientras suena la canción se pulsa Marcar (o Intro) justo cuando empieza
  * cada línea. Al terminar se guarda como LRC exacto. Igual que "Sincronizar tocando" en Android:
- * con todas las líneas marcadas se guarda solo ([onAutoSave]) cuando la canción termina o se pasa
- * a otra, porque no siempre da tiempo de pulsar Guardar.
+ * cuando la canción termina o se pasa a otra, el avance se guarda solo ([onAutoSave]), aunque
+ * falten líneas, porque no siempre da tiempo de pulsar Guardar.
  */
 @Composable
 fun TapSyncEditor(
@@ -155,7 +157,8 @@ fun TapSyncEditor(
     livePosition: () -> Long,
     onRestart: () -> Unit,
     onSave: suspend (List<LyricLine>) -> Unit,
-    onAutoSave: (List<LyricLine>) -> Unit,
+    /** Guarda el avance sin pulsar Guardar: las líneas y los tiempos marcados hasta ahora. */
+    onAutoSave: (lines: List<String>, marks: List<Long>) -> Unit,
     onClose: () -> Unit,
 ) {
     val marks = remember(lines) { mutableStateListOf<Long>() }
@@ -174,20 +177,20 @@ fun TapSyncEditor(
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     LaunchedEffect(next) { if (lines.isNotEmpty()) listState.animateScrollToItem((next - 2).coerceAtLeast(0)) }
 
-    // La pista terminó sin cambiar (fin de la cola o repetir una): se guarda lo marcado.
+    // La pista terminó sin cambiar (fin de la cola o repetir una): se guarda el avance.
     val endWatcher = remember { TrackEndWatcher() }
     LaunchedEffect(positionMs, playing, durationMs) {
         if (!endWatcher.onProgress(positionMs, durationMs, playing) || finished || saving) return@LaunchedEffect
-        val result = TapSync.result(lines, marks) ?: return@LaunchedEffect
+        if (marks.isEmpty()) return@LaunchedEffect
         finished = true
-        autoSave(result)
+        autoSave(lines, marks.toList())
         close()
     }
-    // Se pasó a otra pista (o se cerró el panel) sin guardar: se guarda si estaba todo marcado.
+    // Se pasó a otra pista (o se cerró el panel) sin guardar: se guarda el avance.
     DisposableEffect(lines) {
         val linesNow = lines
         val marksNow = marks
-        onDispose { if (!finished) TapSync.result(linesNow, marksNow)?.let(autoSave) }
+        onDispose { if (!finished && marksNow.isNotEmpty()) autoSave(linesNow, marksNow.toList()) }
     }
 
     fun save() {

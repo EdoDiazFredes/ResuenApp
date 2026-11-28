@@ -102,7 +102,7 @@ fun NowPlayingScreen(
     onResetLyricsOffset: () -> Unit,
     onSaveLyricsSync: suspend (List<LyricLine>) -> Boolean,
     onStartLyricsSync: () -> Unit,
-    onAutoSaveLyricsSync: (List<LyricLine>) -> Unit,
+    onAutoSaveLyricsSync: (lines: List<String>, marks: List<Long>) -> Unit,
     onAlignLyricsNow: () -> Unit,
     onSyncLyricsNow: () -> Unit,
     swipeToSkip: Boolean,

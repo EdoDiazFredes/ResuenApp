@@ -87,7 +87,7 @@ fun LyricsView(
     onPlayFrom: (Long) -> Unit,
     onSaveSync: suspend (List<LyricLine>) -> Boolean,
     onStartSync: () -> Unit,
-    onAutoSaveSync: (List<LyricLine>) -> Unit,
+    onAutoSaveSync: (lines: List<String>, marks: List<Long>) -> Unit,
     onAlignNow: () -> Unit,
     onSyncNow: () -> Unit,
     modifier: Modifier = Modifier,

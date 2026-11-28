@@ -68,7 +68,7 @@
 
     <!-- Sincronizar tocando -->
     <string name="lyrics_tap_sync">Sincronizar tocando</string>
-    <string name="lyrics_tap_sync_hint">Reproduce desde el inicio y toca «Marcar» justo cuando empiece a cantarse cada línea. Con todas marcadas, se guarda sola al terminar la canción.</string>
+    <string name="lyrics_tap_sync_hint">Reproduce desde el inicio y toca «Marcar» justo cuando empiece a cantarse cada línea. Al terminar la canción o cambiar de tema, el avance se guarda solo.</string>
     <string name="lyrics_tap_sync_saved_folder">Guardado como .lrc junto a la canción</string>
     <string name="lyrics_tap_sync_saved_app">Sincronización guardada en la app</string>
     <string name="lyrics_tap_sync_auto_saved">«%1$s»: sincronización guardada automáticamente</string>

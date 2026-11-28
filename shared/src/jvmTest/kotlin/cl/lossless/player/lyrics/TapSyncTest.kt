@@ -9,13 +9,27 @@ import org.junit.Test
 class TapSyncTest {
 
     @Test
-    fun resultOnlyWhenEveryLineIsMarked() {
+    fun resultWithEveryLineMarked() {
         val lines = listOf("uno", "dos", "tres")
-        assertNull(TapSync.result(lines, listOf(1_000L, 2_000L)))
+        assertNull(TapSync.result(lines, emptyList()))
         assertNull(TapSync.result(emptyList(), emptyList()))
         assertEquals(
             listOf(LyricLine(1_000, "uno"), LyricLine(2_000, "dos"), LyricLine(3_000, "tres")),
-            TapSync.result(lines, listOf(1_000L, 2_000L, 3_000L)),
+            TapSync.result(lines, listOf(1_000L, 2_000L, 3_000L), 180_000),
+        )
+    }
+
+    @Test
+    fun partialProgressSpreadsMissingLinesUntilTheEnd() {
+        val lines = listOf("uno", "dos", "tres", "cuatro")
+        assertEquals(
+            listOf(LyricLine(1_000, "uno"), LyricLine(2_000, "dos"), LyricLine(4_000, "tres"), LyricLine(6_000, "cuatro")),
+            TapSync.result(lines, listOf(1_000L, 2_000L), 8_000),
+        )
+        // Sin duración conocida: separación fija tras la última marca.
+        assertEquals(
+            listOf(LyricLine(1_000, "uno"), LyricLine(2_000, "dos"), LyricLine(5_000, "tres"), LyricLine(8_000, "cuatro")),
+            TapSync.result(lines, listOf(1_000L, 2_000L)),
         )
     }
 
