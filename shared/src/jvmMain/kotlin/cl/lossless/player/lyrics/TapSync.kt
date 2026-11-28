@@ -39,6 +39,8 @@ object TapSync {
 class TrackEndWatcher(private val nearEndMs: Long = TapSync.NEAR_END_MS) {
     private var lastPositionMs = 0L
     private var lastDurationMs = 0L
+    /** Ya se avisó que quedó detenida en el final; no se repite hasta que vuelva a sonar. */
+    private var stoppedReported = false
 
     /** Devuelve true una vez por cada vez que la pista termina. */
     fun onProgress(positionMs: Long, durationMs: Long, playing: Boolean): Boolean {
@@ -48,10 +50,12 @@ class TrackEndWatcher(private val nearEndMs: Long = TapSync.NEAR_END_MS) {
         if (durationMs <= 0) return false
         // Se detuvo en el final (Android deja la posición en la duración al acabar la cola).
         val stoppedAtEnd = !playing && positionMs >= durationMs - 500
+        if (!stoppedAtEnd) stoppedReported = false
         // Estaba en el final y ahora está al principio: volvió a empezar o se descargó la pista.
         val wrapped = wasNearEnd && positionMs < nearEndMs
-        if (stoppedAtEnd || wrapped) {
-            // Evita volver a avisar mientras sigue detenida en el final.
+        if ((stoppedAtEnd && !stoppedReported) || wrapped) {
+            stoppedReported = stoppedAtEnd
+            // Evita contar el mismo final como "volvió a empezar" en la lectura siguiente.
             lastPositionMs = 0L
             lastDurationMs = 0L
             return true
