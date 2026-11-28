@@ -229,6 +229,15 @@ private fun LyricsCard(
     }
     val savedFolder = t(S.tapSyncSavedFolder)
     val savedApp = t(S.tapSyncSavedApp)
+    // Guardado automático al terminar la canción (o al pasar a otra): se avisa un momento.
+    val autoSaved = TapSyncAutoSave.last
+    LaunchedEffect(autoSaved) {
+        if (autoSaved != null) {
+            delay(6_000)
+            if (TapSyncAutoSave.last === autoSaved) TapSyncAutoSave.last = null
+        }
+    }
+    val autoSavedNote = autoSaved?.let { t(S.tapSyncAutoSaved, it.title) + " · " + (if (it.toFolder) savedFolder else savedApp) }
     // Líneas para sincronizar a mano: las de la letra (con o sin tiempos), sin rótulos ni vacías.
     val syncLines = remember(found) {
         when {
@@ -262,14 +271,15 @@ private fun LyricsCard(
         val status = when {
             editing -> null
             savedNote != null -> savedNote
+            autoSavedNote != null -> autoSavedNote
             loaded.estimating -> t(S.lyricsEstimating)
             found != null && !found.isSynced && !found.plain.isNullOrBlank() -> t(S.lyricsUnsynced)
             else -> null
         }
         if (status != null) {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(status, color = if (loaded.estimating || savedNote != null) Neon.Accent else Neon.Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                if (!loaded.estimating && savedNote == null) {
+                Text(status, color = if (loaded.estimating || savedNote != null || autoSavedNote != null) Neon.Accent else Neon.Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                if (!loaded.estimating && savedNote == null && autoSavedNote == null) {
                     Text(
                         t(S.lyricsEstimate),
                         color = Neon.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
@@ -285,6 +295,8 @@ private fun LyricsCard(
                 editing -> TapSyncEditor(
                     lines = syncLines,
                     playing = playing,
+                    positionMs = positionMs,
+                    durationMs = track.durationMs,
                     livePosition = livePosition,
                     onRestart = onRestart,
                     onSave = { lines ->
@@ -292,6 +304,7 @@ private fun LyricsCard(
                         savedNote = if (toFolder) savedFolder else savedApp
                         editing = false
                     },
+                    onAutoSave = { lines -> TapSyncAutoSave.save(track, lines) },
                     onClose = { editing = false },
                 )
                 result == null -> CenteredNote(t(S.lyricsLoading))

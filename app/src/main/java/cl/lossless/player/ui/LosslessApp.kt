@@ -405,6 +405,8 @@ fun LosslessApp(
                 onAdjustLyricsOffset = lyricsVm::adjustOffset,
                 onResetLyricsOffset = lyricsVm::resetOffset,
                 onSaveLyricsSync = lyricsVm::saveUserSync,
+                onStartLyricsSync = lyricsVm::startTapSync,
+                onAutoSaveLyricsSync = lyricsVm::autoSaveUserSync,
                 onAlignLyricsNow = lyricsVm::alignNow,
                 onSyncLyricsNow = lyricsVm::syncNow,
                 swipeToSkip = state.swipeToSkip,

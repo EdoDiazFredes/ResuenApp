@@ -63,9 +63,10 @@
     <string name="lyrics_align_test_invalid_url">Endereço inválido</string>
 
     <string name="lyrics_tap_sync">Sincronizar tocando</string>
-    <string name="lyrics_tap_sync_hint">Toque desde o início e aperte “Marcar” bem quando cada linha começar a ser cantada.</string>
+    <string name="lyrics_tap_sync_hint">Toque desde o início e aperte “Marcar” bem quando cada linha começar a ser cantada. Com todas marcadas, é salva sozinha ao terminar a música.</string>
     <string name="lyrics_tap_sync_saved_folder">Salvo como .lrc junto à música</string>
     <string name="lyrics_tap_sync_saved_app">Sincronização salva no app</string>
+    <string name="lyrics_tap_sync_auto_saved">“%1$s”: sincronização salva automaticamente</string>
     <string name="lyrics_tap_sync_save">Salvar</string>
     <string name="lyrics_tap_sync_play_to_mark">Dê play para marcar</string>
     <string name="lyrics_tap_sync_mark_line">Marcar linha %1$d de %2$d</string>

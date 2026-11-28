@@ -1,6 +1,7 @@
 package cl.lossless.player.ui.lyrics
 
 import android.app.Application
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -99,6 +100,8 @@ class LyricsViewModel(app: Application) : AndroidViewModel(app) {
     /** "Sincronizar ahora" pedido a mano; se cancela al cambiar de pista. */
     private var alignJob: Job? = null
     private var currentTrack: Track? = null
+    /** Pista que se está sincronizando a mano: se fija al abrir el editor, para guardar en ella aunque ya suene otra. */
+    private var tapSyncTrack: Track? = null
     /** Letra sin tiempos de la pista actual, tal como se encontró (sin estimar ni alinear). */
     private var unsynced: Lyrics? = null
 
@@ -326,17 +329,44 @@ class LyricsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Se abrió "Sincronizar tocando" para la pista que suena ahora. */
+    fun startTapSync() {
+        tapSyncTrack = currentTrack
+    }
+
     /**
      * Guarda los tiempos marcados tocando. Devuelve true si se escribió un .lrc junto a la
      * canción (false: quedó guardado solo en la app).
      */
     suspend fun saveUserSync(lines: List<LyricLine>): Boolean {
-        val track = currentTrack ?: return false
+        val track = tapSyncTrack ?: currentTrack ?: return false
+        tapSyncTrack = null
+        return persistUserSync(track, lines)
+    }
+
+    /**
+     * Guarda sin que se pulse Guardar: la canción terminó (o se pasó a otra) con todas las
+     * líneas marcadas. Corre en el ámbito del ViewModel para no perderse al cerrarse el editor.
+     */
+    fun autoSaveUserSync(lines: List<LyricLine>) {
+        val track = tapSyncTrack ?: return
+        tapSyncTrack = null
+        viewModelScope.launch {
+            val toFolder = persistUserSync(track, lines)
+            val where = str(if (toFolder) R.string.lyrics_tap_sync_saved_folder else R.string.lyrics_tap_sync_saved_app)
+            Toast.makeText(getApplication(), str(R.string.lyrics_tap_sync_auto_saved, track.title) + "\n" + where, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private suspend fun persistUserSync(track: Track, lines: List<LyricLine>): Boolean {
         val location = withContext(Dispatchers.IO) { libraryPrefs.location }
         val savedTo = repository.saveUserSync(track, location, lines)
+        val key = repository.cacheKey(track)
         // El ajuste de desfase ya no tiene sentido sobre tiempos marcados a mano.
-        prefs.setOffset(repository.cacheKey(track), 0)
+        prefs.setOffset(key, 0)
         _state.update {
+            // Si ya suena otra pista, lo guardado se verá al volver a esta.
+            if (it.trackKey != key) return@update it
             it.copy(lyrics = Lyrics(lines, lines.joinToString("\n") { l -> l.text }, LyricsSource.USER), offsetMs = 0, estimating = false, alignment = null)
         }
         return savedTo == LyricsRepository.SavedTo.FOLDER
