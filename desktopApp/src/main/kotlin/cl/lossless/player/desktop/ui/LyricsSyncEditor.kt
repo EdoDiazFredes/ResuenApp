@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,7 +61,11 @@ import cl.lossless.player.desktop.Track
 import cl.lossless.player.desktop.t
 import cl.lossless.player.lyrics.LyricLine
 import cl.lossless.player.lyrics.Lyrics
+import cl.lossless.player.lyrics.TapSync
+import cl.lossless.player.lyrics.TrackEndWatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -111,24 +116,57 @@ fun rememberLyrics(track: Track?, retry: Int = 0): LoadedLyrics {
     return LoadedLyrics(result, estimating) { requested++ }
 }
 
+/**
+ * Guardado automático de "Sincronizar a mano" (al terminar la canción o pasar a otra, aunque
+ * falten líneas por marcar). Corre fuera del editor para no perderse cuando este se cierra, y deja un
+ * aviso que muestra el panel de la letra.
+ */
+object TapSyncAutoSave {
+    class Saved(val title: String, val toFolder: Boolean)
+
+    /** Último guardado automático, para avisarlo; el panel lo borra tras unos segundos. */
+    var last by mutableStateOf<Saved?>(null)
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    /** Guarda las líneas con los tiempos marcados; las que faltan se reparten hasta el final. */
+    fun save(track: Track, lines: List<String>, marks: List<Long>) {
+        val result = TapSync.result(lines, marks, track.durationMs) ?: return
+        scope.launch {
+            val toFolder = LyricsSync.saveUser(track, result)
+            last = Saved(track.title, toFolder)
+        }
+    }
+}
+
 /** Se descuenta de cada marca: el tiempo típico entre oír la línea y pulsar. */
 private const val REACTION_MS = 150L
 
 /**
  * "Sincronizar a mano": mientras suena la canción se pulsa Marcar (o Intro) justo cuando empieza
- * cada línea. Al terminar se guarda como LRC exacto. Igual que "Sincronizar tocando" en Android.
+ * cada línea. Al terminar se guarda como LRC exacto. Igual que "Sincronizar tocando" en Android:
+ * cuando la canción termina o se pasa a otra, el avance se guarda solo ([onAutoSave]), aunque
+ * falten líneas, porque no siempre da tiempo de pulsar Guardar.
  */
 @Composable
 fun TapSyncEditor(
     lines: List<String>,
     playing: Boolean,
+    positionMs: Long,
+    durationMs: Long,
     livePosition: () -> Long,
     onRestart: () -> Unit,
     onSave: suspend (List<LyricLine>) -> Unit,
+    /** Guarda el avance sin pulsar Guardar: las líneas y los tiempos marcados hasta ahora. */
+    onAutoSave: (lines: List<String>, marks: List<Long>) -> Unit,
     onClose: () -> Unit,
 ) {
     val marks = remember(lines) { mutableStateListOf<Long>() }
     var saving by remember { mutableStateOf(false) }
+    // Ya se guardó o se canceló: al cerrarse el editor no hay que guardar nada más.
+    var finished by remember { mutableStateOf(false) }
+    val autoSave by rememberUpdatedState(onAutoSave)
+    val close by rememberUpdatedState(onClose)
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val focus = remember { FocusRequester() }
@@ -139,9 +177,26 @@ fun TapSyncEditor(
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     LaunchedEffect(next) { if (lines.isNotEmpty()) listState.animateScrollToItem((next - 2).coerceAtLeast(0)) }
 
+    // La pista terminó sin cambiar (fin de la cola o repetir una): se guarda el avance.
+    val endWatcher = remember { TrackEndWatcher() }
+    LaunchedEffect(positionMs, playing, durationMs) {
+        if (!endWatcher.onProgress(positionMs, durationMs, playing) || finished || saving) return@LaunchedEffect
+        if (marks.isEmpty()) return@LaunchedEffect
+        finished = true
+        autoSave(lines, marks.toList())
+        close()
+    }
+    // Se pasó a otra pista (o se cerró el panel) sin guardar: se guarda el avance.
+    DisposableEffect(lines) {
+        val linesNow = lines
+        val marksNow = marks
+        onDispose { if (!finished && marksNow.isNotEmpty()) autoSave(linesNow, marksNow.toList()) }
+    }
+
     fun save() {
         if (saving) return
         saving = true
+        finished = true
         scope.launch {
             onSave(lines.mapIndexed { i, text -> LyricLine(marks[i], text) })
             saving = false
@@ -169,7 +224,7 @@ fun TapSyncEditor(
                 when (e.key) {
                     Key.Enter, Key.NumPadEnter -> { mark(); true }
                     Key.Backspace -> { undo(); true }
-                    Key.Escape -> { onClose(); true }
+                    Key.Escape -> { finished = true; onClose(); true }
                     else -> false // Espacio y demás atajos siguen funcionando (pausa, etc.).
                 }
             },
@@ -250,7 +305,10 @@ fun TapSyncEditor(
                 runCatching { focus.requestFocus() }
             }
             Spacer(Modifier.weight(1f))
-            SmallTextButton(Icons.Rounded.Close, t(S.tapSyncCancel), onClick = onClose)
+            SmallTextButton(Icons.Rounded.Close, t(S.tapSyncCancel)) {
+                finished = true
+                onClose()
+            }
         }
     }
 }

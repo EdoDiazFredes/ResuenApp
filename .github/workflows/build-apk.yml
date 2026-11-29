@@ -52,6 +52,7 @@ jobs:
           n=$(git rev-list --count HEAD)
           echo "number=$n" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/experimental/app-experimental.apk "ResuenApp-exp-1.2.$n.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "ResuenApp-1.2.$n.apk"
 
       # Build "experimental" (paquete .exp): se instala junto a la app estable sin reemplazarla.
       - uses: actions/upload-artifact@v4
@@ -73,6 +74,21 @@ jobs:
           prerelease: true
           body: ${{ github.event.head_commit.message }}
           files: ResuenApp-exp-1.2.${{ steps.build.outputs.number }}.apk
+
+      # Cada push a master publica la app estable (paquete sin .exp) con la etiqueta v-1.2.N, que
+      # es la que busca el actualizador de la app estable. Mismas condiciones que la experimental.
+      - name: Publicar versión estable
+        if: github.ref == 'refs/heads/master' && env.RELEASES_TOKEN != '' && env.DEBUG_KEYSTORE_B64 != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: EdoGris/ResuenApp-releases
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: v-1.2.${{ steps.build.outputs.number }}
+          name: ResuenApp 1.2.${{ steps.build.outputs.number }}
+          prerelease: false
+          make_latest: true
+          body: ${{ github.event.head_commit.message }}
+          files: ResuenApp-1.2.${{ steps.build.outputs.number }}.apk
 
   # Servidor de alineación de letras: tests con el pipeline simulado (sin bajar los modelos).
   aligner:
