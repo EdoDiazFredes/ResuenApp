@@ -86,6 +86,8 @@ fun LyricsView(
     onRetry: () -> Unit,
     onPlayFrom: (Long) -> Unit,
     onSaveSync: suspend (List<LyricLine>) -> Boolean,
+    onStartSync: () -> Unit,
+    onAutoSaveSync: (lines: List<String>, marks: List<Long>) -> Unit,
     onAlignNow: () -> Unit,
     onSyncNow: () -> Unit,
     modifier: Modifier = Modifier,
@@ -102,7 +104,10 @@ fun LyricsView(
         contentAlignment = Alignment.Center,
     ) {
         val lyrics = state.lyrics
-        val onTapSync = { editing = true }
+        val onTapSync = {
+            onStartSync()
+            editing = true
+        }
         when {
             state.loading -> CircularProgressIndicator()
             editing && lyrics != null -> TapSyncEditor(
@@ -111,6 +116,7 @@ fun LyricsView(
                 player = player,
                 onPlayFrom = onPlayFrom,
                 onSave = onSaveSync,
+                onAutoSave = onAutoSaveSync,
                 onClose = { editing = false },
             )
             lyrics?.isSynced == true ->

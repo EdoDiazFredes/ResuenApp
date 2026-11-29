@@ -63,9 +63,10 @@
     <string name="lyrics_align_test_invalid_url">Adresse invalide</string>
 
     <string name="lyrics_tap_sync">Synchroniser en tapant</string>
-    <string name="lyrics_tap_sync_hint">Lancez la lecture depuis le début et touchez « Marquer » au moment où chaque ligne commence à être chantée.</string>
+    <string name="lyrics_tap_sync_hint">Lancez la lecture depuis le début et touchez « Marquer » au moment où chaque ligne commence à être chantée. À la fin du morceau ou au changement de titre, l\'avancement s\'enregistre tout seul.</string>
     <string name="lyrics_tap_sync_saved_folder">Enregistré en .lrc à côté du morceau</string>
     <string name="lyrics_tap_sync_saved_app">Synchronisation enregistrée dans l\'app</string>
+    <string name="lyrics_tap_sync_auto_saved">« %1$s » : synchronisation enregistrée automatiquement</string>
     <string name="lyrics_tap_sync_save">Enregistrer</string>
     <string name="lyrics_tap_sync_play_to_mark">Lancez la lecture pour marquer</string>
     <string name="lyrics_tap_sync_mark_line">Marquer la ligne %1$d sur %2$d</string>

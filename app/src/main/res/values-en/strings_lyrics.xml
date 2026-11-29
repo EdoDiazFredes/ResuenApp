@@ -62,9 +62,10 @@
     <string name="lyrics_align_test_invalid_url">Invalid address</string>
 
     <string name="lyrics_tap_sync">Tap to sync</string>
-    <string name="lyrics_tap_sync_hint">Play from the start and tap “Mark” right when each line begins to be sung.</string>
+    <string name="lyrics_tap_sync_hint">Play from the start and tap “Mark” right when each line begins to be sung. When the song ends or you switch tracks, your progress saves itself.</string>
     <string name="lyrics_tap_sync_saved_folder">Saved as .lrc next to the song</string>
     <string name="lyrics_tap_sync_saved_app">Sync saved in the app</string>
+    <string name="lyrics_tap_sync_auto_saved">“%1$s”: sync saved automatically</string>
     <string name="lyrics_tap_sync_save">Save</string>
     <string name="lyrics_tap_sync_play_to_mark">Play to start marking</string>
     <string name="lyrics_tap_sync_mark_line">Mark line %1$d of %2$d</string>
