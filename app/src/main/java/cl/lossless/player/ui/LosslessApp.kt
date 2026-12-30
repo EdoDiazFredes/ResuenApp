@@ -20,6 +20,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -278,7 +279,10 @@ fun LosslessApp(
                 }
             },
         ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            // El teclado se dibuja encima de la barra inferior (edge-to-edge): imePadding
+            // reserva solo la parte del teclado que sobresale de esa barra, para que el
+            // final de la lista filtrada siga siendo visible y desplazable.
+            Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
                 if (!hasPermission && state.location == null && destination != Destination.SETTINGS && destination != Destination.DRIVE) {
                     EmptyState(
                         icon = Icons.Rounded.Lock,
